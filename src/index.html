@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>CueDeck · 节目切歌台</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ 顶栏 ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">▶</div>
+      <div class="brand-text"><b>CueDeck</b><span>节目切歌台</span></div>
+    </div>
+    <div class="project-name" id="projectName" title="点击重命名">未命名节目</div>
+    <div class="topbar-spacer"></div>
+    <div class="clock-box">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="clock-date" id="clockDate">----/--/--</div>
+    </div>
+    <div class="run-state" id="runState"><i></i><span>待机</span></div>
+    <button class="icon-btn" id="btnAlwaysTop" title="窗口置顶">📌</button>
+    <button class="icon-btn" id="btnHide" title="隐藏到托盘">⬇</button>
+  </header>
+
+  <div class="body">
+    <!-- ============ 侧边导航 ============ -->
+    <nav class="sidebar">
+      <div class="nav-group">工作台</div>
+      <button class="nav-item active" data-view="live"><span class="ni">◉</span>现场控制台<em id="navBadgeLive"></em></button>
+      <button class="nav-item" data-view="cues"><span class="ni">▤</span>节目时间表<em id="navBadgeCues"></em></button>
+      <button class="nav-item" data-view="library"><span class="ni">♫</span>曲库<em id="navBadgeLib"></em></button>
+      <button class="nav-item" data-view="stage"><span class="ni">🖥</span>屏幕歌词<em id="navBadgeStage"></em></button>
+      <button class="nav-item" data-view="mv"><span class="ni">🎬</span>MV 播放<em id="navBadgeMv"></em></button>
+      <div class="nav-group">自动化</div>
+      <button class="nav-item" data-view="events"><span class="ni">⏱</span>定时事件<em id="navBadgeEvents"></em></button>
+      <button class="nav-item" data-view="hotkeys"><span class="ni">⌨</span>快捷键<em id="navBadgeKeys"></em></button>
+      <div class="nav-group">系统</div>
+      <button class="nav-item" data-view="settings"><span class="ni">⚙</span>设置</button>
+      <button class="nav-item" data-view="log"><span class="ni">≡</span>运行日志<em id="navBadgeLog"></em></button>
+      <button class="nav-item" data-view="about"><span class="ni">ⓘ</span>关于软件</button>
+      <div class="sidebar-foot">
+        <div class="mini-stat"><span>曲目</span><b id="statTracks">0</b></div>
+        <div class="mini-stat"><span>Cue</span><b id="statCues">0</b></div>
+        <div class="mini-stat"><span>总时长</span><b id="statDuration">00:00</b></div>
+      </div>
+    </nav>
+
+    <!-- ============ 内容区 ============ -->
+    <main class="content">
+
+      <!-- ---------- 现场控制台 ---------- -->
+      <section class="view active" id="view-live">
+        <div class="view-head"><div><h1>现场控制台</h1><p>演出进行中的切播操作台</p></div>
+          <div class="head-right"><button class="btn" id="btnToggleMv" title="切换本场节目是否展示 MV">🎬 节目 MV：开</button><span class="pill" id="liveModePill">手动模式</span></div>
+        </div>
+
+        <div class="live-grid">
+          <div class="live-main">
+            <div class="card now-card" id="nowCard">
+              <div class="now-top">
+                <span class="label" id="nowLabel">正在播放 / NOW PLAYING</span>
+                <span class="now-index" id="nowIndex">— / —</span>
+              </div>
+              <div class="now-body">
+                <div class="now-cover" id="nowCover"><img id="nowCoverImg" alt=""><span class="cover-ph">♫</span></div>
+                <div class="now-info">
+                  <div class="now-title" id="nowTitle">未播放任何曲目</div>
+                  <div class="now-sub" id="nowSub">从曲库添加歌曲，或从时间表选择一条 Cue 开始</div>
+                  <div class="progress-wrap">
+                    <div class="progress" id="progress"><div class="progress-fill" id="progressFill"></div></div>
+                    <div class="progress-times"><span id="timeCur">00:00</span><span id="timeDur">00:00</span></div>
+                  </div>
+                  <div class="now-lyric" id="nowLyric" hidden></div>
+                </div>
+              </div>
+              <div class="transport">
+                <button class="t-btn" id="btnPrev" title="上一首">⏮</button>
+                <button class="t-btn primary big" id="btnPlay" title="播放 / 暂停">▶</button>
+                <button class="t-btn" id="btnStop" title="停止">⏹</button>
+                <button class="t-btn big accent" id="btnNext" title="下一首 Cue">⏭</button>
+                <div class="t-sep"></div>
+                <button class="t-btn" id="btnInterlude" title="切入默认间奏 BGM（循环）">🎙</button>
+                <button class="t-btn" id="btnEndInterlude" title="结束间奏并恢复主音乐">↩</button>
+                <button class="t-btn danger" id="btnFadeStop" title="淡出并停止">◼</button>
+              </div>
+              <div class="now-meta">
+                <div class="vol-row"><span>主音量</span><input type="range" id="volMain" min="0" max="100" value="80"><b id="volMainVal">80</b></div>
+                <div class="vol-row"><span>间奏音量</span><input type="range" id="volInt" min="0" max="100" value="45"><b id="volIntVal">45</b></div>
+              </div>
+            </div>
+
+            <div class="card quick-card">
+              <div class="card-head"><h3>快捷动作</h3><span class="hint">可直接绑定外部文件、命令或指定曲目</span></div>
+              <div class="quick-list" id="quickList"></div>
+            </div>
+          </div>
+
+          <div class="live-side">
+            <div class="card mv-live-card" id="mvLiveCard">
+              <div class="card-head"><h3>🎬 当前 MV</h3><span class="hint" id="mvLiveHint">未设置</span></div>
+              <div class="mv-live-frame" id="mvLiveFrame">
+                <video id="mvVideo" muted playsinline></video>
+                <div class="mv-live-ph" id="mvLivePh"><span>🎬</span><b>本曲目没有 MV</b><small>到「MV 播放」页为歌曲选择网易云或本地 MV</small></div>
+              </div>
+              <div class="mv-live-foot">
+                <span id="mvLiveName">—</span>
+                <button class="mini-btn" id="btnMvAudioSource" title="切换由 MV 视频还是原音乐出声">🔊 原音乐</button>
+                <button class="mini-btn" id="btnMvOpenWindow" title="打开/显示 MV 投屏窗口">🖥 投屏</button>
+              </div>
+            </div>
+            <div class="card countdown-card">
+              <div class="card-head"><h3>下一个定时事件</h3></div>
+              <div class="countdown" id="countdown">--:--</div>
+              <div class="countdown-label" id="countdownLabel">暂无已启用的定时事件</div>
+            </div>
+            <div class="card upcoming-card">
+              <div class="card-head"><h3>接下来</h3><span class="hint">时间表后续 Cue</span></div>
+              <div class="upcoming" id="upcoming"></div>
+            </div>
+            <div class="card status-card">
+              <div class="card-head"><h3>系统状态</h3></div>
+              <div class="kv"><span>快捷键</span><b id="stHotkeys">0 条已注册</b></div>
+              <div class="kv"><span>定时事件</span><b id="stEvents">0 条启用</b></div>
+              <div class="kv"><span>默认间奏</span><b id="stInterlude">未设置</b></div>
+              <div class="kv"><span>自动续播</span><b id="stAutoNext">关闭</b></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 节目时间表 ---------- -->
+      <section class="view" id="view-cues">
+        <div class="view-head"><div><h1>节目时间表</h1><p>以时间轴编排曲目、间奏与触发事件，可拖拽排序、双击立即执行</p></div></div>
+        <div class="toolbar">
+          <div class="tb-group">
+            <label class="inline-label">节目开始</label>
+            <input type="time" step="1" id="showStartTime" class="inp time-inp" value="19:00:00">
+            <button class="btn" id="btnReschedule">↻ 自动排程</button>
+          </div>
+          <div class="tb-group">
+            <button class="btn primary" id="btnAddCue">＋ 添加曲目</button>
+            <button class="btn" id="btnAddInterludeCue">＋ 间奏</button>
+            <button class="btn" id="btnAddEventCue">＋ 事件</button>
+            <button class="btn" id="btnGenInterludes">✦ 生成默认间奏</button>
+          </div>
+          <div class="tb-spacer"></div>
+          <div class="tb-group">
+            <button class="btn ghost" id="btnCueExport">导出</button>
+            <button class="btn ghost danger-text" id="btnCueClearInterludes" title="一键删除时间表中的间奏 Cue，也可顺带清空间奏库、关闭自动插入">🗑 删间奏</button>
+            <button class="btn ghost" id="btnCueClear">清空</button>
+          </div>
+        </div>
+        <div class="bulk-bar" id="cueBulkBar">
+          <span class="bulk-count">已选 <b id="cueSelCount">0</b> 条</span>
+          <button class="btn ghost" id="btnCueAll">全选</button>
+          <button class="btn ghost" id="btnCueClearSel">清除</button>
+          <span class="bulk-sep"></span>
+          <button class="btn" data-cue-bulk-need id="btnCueAuto" disabled>设为到点自动</button>
+          <button class="btn" data-cue-bulk-need id="btnCueManual" disabled>设为手动</button>
+          <button class="btn danger-text" data-cue-bulk-need id="btnCueBulkDel" disabled>✕ 批量删除</button>
+        </div>
+        <div class="card table-card">
+          <table class="tbl cue-tbl">
+            <thead><tr>
+              <th class="w40">#</th><th class="w40"><input type="checkbox" id="cueCheckAll" title="全选"></th><th class="w100">开始时间</th><th class="w80">类型</th>
+              <th>内容</th><th class="w80">时长</th><th class="w100">触发方式</th>
+              <th class="w80">状态</th><th class="w150">操作</th>
+            </tr></thead>
+            <tbody id="cueBody"></tbody>
+          </table>
+          <div class="empty" id="cueEmpty" hidden>时间表还是空的 —— 点击「添加曲目」从曲库选歌，或先把本地音乐导入曲库</div>
+        </div>
+        <div class="summary" id="cueSummary"></div>
+      </section>
+
+      <!-- ---------- 曲库 ---------- -->
+      <section class="view" id="view-library">
+        <div class="view-head"><div><h1>曲库</h1><p>本地音频、文件夹扫描与网易云音乐导入，统一编排；放进 data/music 的音乐可随文件夹整包搬迁</p></div></div>
+
+        <div class="ne-panel card">
+          <div class="card-head"><h3><span class="dot red"></span>网易云音乐</h3><span class="hint">解析歌单链接 / 搜索单曲；受版权限制的曲目可缓存或绑定本地文件</span></div>
+          <div class="ne-row">
+            <input class="inp grow" id="neKeyword" placeholder="搜索歌曲名 / 歌手，回车搜索">
+            <button class="btn" id="btnNeSearch">搜索</button>
+          </div>
+          <div class="ne-row">
+            <input class="inp grow" id="nePlaylistInput" placeholder="粘贴网易云歌单链接或歌单 ID，例如 https://music.163.com/playlist?id=3778678">
+            <button class="btn primary" id="btnNePlaylist">导入歌单</button>
+          </div>
+          <div class="ne-row">
+            <label class="inline-label">导入音质</label>
+            <select class="inp sel" id="neImportQuality"><option value="default">跟随设置</option><option value="standard">标准 standard</option><option value="higher">较高 higher</option><option value="exhigh">极高 exhigh</option><option value="lossless">无损 lossless</option></select>
+            <span class="hint">决定加入曲库后缓存该曲时使用的音质，可在批量操作里随时改</span>
+          </div>
+          <div id="neResults" class="ne-results" hidden></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="tb-group">
+            <button class="btn primary" id="btnImportLocal">＋ 本地导入</button>
+            <button class="btn" id="btnScanFolder">📁 扫描文件夹</button>
+            <button class="btn" id="btnScanBuiltin">♫ 扫描内置音乐目录</button>
+            <button class="btn" id="btnBatchCache">⬇ 批量缓存</button>
+            <button class="btn" id="btnBatchCover">🖼 批量补封面</button>
+            <button class="btn" id="btnBatchLyric">📝 批量补歌词</button>
+          </div>
+          <div class="tb-spacer"></div>
+          <div class="tb-group">
+            <select class="inp sel" id="libFilter"><option value="all">全部来源</option><option value="local">本地</option><option value="netease">网易云</option></select>
+            <input class="inp search" id="libSearch" placeholder="过滤曲库…">
+          </div>
+        </div>
+        <div class="bulk-bar" id="libBulkBar">
+          <span class="bulk-count">已选 <b id="libSelCount">0</b> 首</span>
+          <button class="btn ghost" id="btnLibAll">全选</button>
+          <button class="btn ghost" id="btnLibInvert">反选</button>
+          <button class="btn ghost" id="btnLibClearSel">清除</button>
+          <span class="bulk-sep"></span>
+          <select class="inp sel" id="bulkQuality"><option value="standard">标准 standard</option><option value="higher">较高 higher</option><option value="exhigh">极高 exhigh</option><option value="lossless">无损 lossless</option></select>
+          <button class="btn" data-bulk-need id="btnBulkQuality" disabled>应用音质</button>
+          <button class="btn" data-bulk-need id="btnBulkReQuality" disabled>改音质并重缓存</button>
+          <span class="bulk-sep"></span>
+          <button class="btn primary" data-bulk-need id="btnBulkCue" disabled>＋加入时间表</button>
+          <button class="btn" data-bulk-need id="btnBulkCache" disabled>⬇ 缓存</button>
+          <button class="btn" data-bulk-need id="btnBulkCover" disabled>🖼 封面</button>
+          <button class="btn" data-bulk-need id="btnBulkLyric" disabled>📝 歌词</button>
+          <button class="btn danger-text" data-bulk-need id="btnBulkRemove" disabled>✕ 移除</button>
+        </div>
+        <div class="card table-card">
+          <table class="tbl lib-tbl">
+            <thead><tr><th class="w40">#</th><th class="w40"><input type="checkbox" id="libCheckAll" title="全选当前筛选结果"></th><th>曲名</th><th class="w130">歌手</th><th class="w70">时长</th><th class="w110">来源</th><th class="w80">音质</th><th class="w100">文件状态</th><th class="w200">操作</th></tr></thead>
+            <tbody id="libBody"></tbody>
+          </table>
+          <div class="empty" id="libEmpty" hidden>曲库为空，先「本地导入」音频，或从上方导入网易云歌单</div>
+        </div>
+      </section>
+
+      <!-- ---------- 屏幕歌词 ---------- -->
+      <section class="view" id="view-stage">
+        <div class="view-head"><div><h1>屏幕歌词</h1><p>独立投屏窗口显示封面与逐行同步歌词，可全屏、置顶、拖到副屏</p></div>
+          <div class="head-right"><span class="pill" id="stagePill">窗口未打开</span></div></div>
+        <div class="stage-grid">
+          <div class="card stage-preview">
+            <div class="card-head"><h3>实时预览</h3><span class="hint">当前曲目 · 与投屏窗口同步</span></div>
+            <div class="sp-bg" id="spBg"></div>
+            <div class="sp-inner">
+              <div class="sp-cover"><img id="spCover" alt=""><span class="cover-ph">♫</span></div>
+              <div class="sp-meta"><b id="spTitle">未播放任何曲目</b><span id="spArtist">—</span>
+                <span class="sp-state" id="spState">待机</span></div>
+              <div class="sp-lyric" id="spLyric"><div class="sp-line dim">暂无歌词</div></div>
+            </div>
+            <div class="sp-foot"><span id="spLyricInfo">歌词未加载</span><span id="spTime">00:00 / 00:00</span></div>
+          </div>
+
+          <div class="card stage-ctrl">
+            <div class="card-head"><h3>窗口与显示</h3></div>
+            <div class="form-row"><label>歌词窗口</label><button class="btn primary" id="btnStageOpen">🖥 打开屏幕窗口</button><button class="btn" id="btnStageClose">关闭窗口</button></div>
+            <div class="form-row"><label>窗口模式</label><label class="switch-lbl"><input type="checkbox" id="setStageFullscreen"> 全屏</label><label class="switch-lbl"><input type="checkbox" id="setStageOnTop"> 置顶</label></div>
+            <div class="form-row"><label>显示封面</label><label class="switch-lbl"><input type="checkbox" id="setStageCover" checked> 歌词窗口显示封面与背景</label></div>
+            <div class="form-row"><label>展示样式</label><select class="inp sel" id="setStageStyle">
+              <option value="classic">经典 · 左封面右滚动</option><option value="focus">聚焦 · 居中大字</option>
+              <option value="karaoke">卡拉OK · 底部双行</option><option value="cinema">影院 · 宽幅字幕条</option>
+              <option value="minimal">极简 · 纯文字</option></select><span class="hint" id="stageStyleHint"></span></div>
+            <div class="form-row"><label>强调色</label><select class="inp sel" id="setStageAccent">
+              <option value="amber">琥珀橙</option><option value="cyan">青蓝</option><option value="rose">玫红</option>
+              <option value="mint">薄荷绿</option><option value="white">纯白</option></select></div>
+            <div class="form-row"><label>歌词字号</label><input type="range" id="setLyricSize" min="24" max="80" value="42"><b class="range-val" id="setLyricSizeVal">42</b></div>
+            <div class="form-row"><label>同步偏移(秒)</label><input class="inp num" id="setLyricOffset" type="number" step="0.1" value="0"><span class="hint">正值＝歌词提前，负值＝歌词延后</span></div>
+            <div class="form-row"><label>翻译歌词</label><label class="switch-lbl"><input type="checkbox" id="setLyricTrans" checked> 有译文时显示</label></div>
+            <div class="form-row"><label>自动获取歌词</label><label class="switch-lbl"><input type="checkbox" id="setAutoLyric" checked> 播放网易云曲目时自动拉取并缓存</label></div>
+            <div class="form-row"><label>当前曲目歌词</label><button class="btn" id="btnFetchLyric">↻ 重新获取</button><button class="btn" id="btnImportLyric">📄 导入 .lrc</button><button class="btn ghost" id="btnClearLyric">清除</button></div>
+            <div class="form-row"><label>当前曲目封面</label><button class="btn" id="btnFetchCover">🖼 获取封面</button><button class="btn" id="btnPickCover">📁 指定图片</button></div>
+            <div class="note-box slim">歌词来源：网易云歌词接口（自动缓存到 data/lyrics）、音频同目录的同名 .lrc，或手动导入。封面缓存在 data/covers，随整包搬迁；在「设置 → 网易云接入」可关闭「下载时同时缓存封面」。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- MV 播放 ---------- -->
+      <section class="view" id="view-mv">
+        <div class="view-head"><div><h1>MV 播放</h1><p>为歌曲绑定网易云或本地 MV，播放时在界面与投屏窗口同步展示，可提前缓存到本地</p></div>
+          <div class="head-right"><span class="pill" id="mvPill">投屏窗口未打开</span></div></div>
+        <div class="mv-grid">
+          <div class="mv-left">
+            <div class="card mv-set-card">
+              <div class="card-head"><h3>🎬 节目 MV 设置</h3></div>
+              <div class="form-row"><label>节目展示 MV</label><label class="switch-lbl"><input type="checkbox" id="setShowMv" checked> 播放时同步展示 MV 画面</label></div>
+              <div class="form-row"><label>全局默认音源</label><select class="inp sel" id="setMvAudioSource"><option value="music">🔊 歌曲声音（MV 画面静音）</option><option value="video">🎬 视频声音（原音乐静音）</option></select><span class="hint">单曲可在右侧表格「MV 音源」列单独覆盖</span></div>
+              <div class="form-row"><label>MV 循环</label><label class="switch-lbl"><input type="checkbox" id="setMvLoop" checked> MV 比歌曲短时自动循环</label></div>
+              <div class="form-row"><label>缓存清晰度</label><select class="inp sel" id="setMvQuality"><option value="240">流畅 240P</option><option value="480">标清 480P</option><option value="720" selected>高清 720P</option><option value="1080">超清 1080P（通常需 Cookie）</option></select></div>
+              <div class="form-row"><label>自动开窗口</label><label class="switch-lbl"><input type="checkbox" id="setMvWindowAuto"> 播放带 MV 的曲目时自动打开投屏窗口</label></div>
+              <div class="form-row"><label>自动关窗口</label><label class="switch-lbl"><input type="checkbox" id="setMvCloseOnCue"> 切歌时自动关闭 MV 投屏窗口</label></div>
+              <div class="note-box slim">「自动关窗口」适用于任意切歌（播完自动续播、手动切 Cue、直接播放曲目）；与「自动开窗口」同时开启时，以自动关闭为准，本次切歌不再自动打开。MV 来源支持网易云、B 站外链与视频直链（在「选择 MV → 外链 / ID」粘贴自动识别）；在线直链带过期时间与防盗链，建议用「提前缓存」把 MV 存到 data/mv-cache。本地视频直接绑定文件路径，放在 data 目录内可随整包搬迁。</div>
+            </div>
+            <div class="card mv-set-card">
+              <div class="card-head"><h3>MV 投屏窗口</h3></div>
+              <div class="form-row"><label>窗口</label><button class="btn primary" id="btnMvStageOpen">🖥 打开窗口</button><button class="btn" id="btnMvStageClose">关闭</button></div>
+              <div class="form-row"><label>窗口模式</label><label class="switch-lbl"><input type="checkbox" id="setMvStageFullscreen"> 全屏</label><label class="switch-lbl"><input type="checkbox" id="setMvStageOnTop"> 置顶</label></div>
+              <div class="form-row"><label>缓存目录</label><button class="btn ghost" id="btnOpenMvCache">打开 data/mv-cache</button></div>
+            </div>
+            <div class="card mv-set-card" id="mvStatCard"></div>
+          </div>
+          <div class="mv-right">
+            <div class="toolbar">
+              <div class="tb-group"><button class="btn primary" id="btnMvBatchCache">⬇ 提前缓存全部 MV</button><button class="btn" id="btnMvRefresh">↻ 刷新状态</button></div>
+              <div class="tb-spacer"></div>
+              <div class="tb-group"><input class="inp search" id="mvSearchInput" placeholder="过滤曲目…"></div>
+            </div>
+            <div class="card table-card">
+              <table class="tbl mv-tbl">
+                <thead><tr><th class="w40">#</th><th>曲目</th><th class="w130">歌手</th><th>MV</th><th class="w110">状态</th><th class="w130">MV 音源</th><th class="w170">操作</th></tr></thead>
+                <tbody id="mvBody"></tbody>
+              </table>
+              <div class="empty" id="mvEmpty" hidden>曲库为空，先导入音乐再到这里为歌曲绑定 MV</div>
+            </div>
+            <div class="note-box">绑定方式：点「🎬 选择」可搜索网易云 MV、粘贴 MV 链接/ID，或选本地视频文件。「⬇ 缓存」把在线 MV 提前下载到本地；「✕」只解除绑定，不删除已缓存文件。每首曲目可用「MV 音源」列单独指定「视频声音 / 歌曲声音 / 跟随全局」；时间表 Cue 的「展示 MV」可覆盖本场节目设置。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 定时事件 ---------- -->
+      <section class="view" id="view-events">
+        <div class="view-head"><div><h1>定时事件</h1><p>到达指定时间自动执行：播放/暂停音乐、运行命令、打开文件与快捷方式等</p></div></div>
+        <div class="toolbar">
+          <div class="tb-group"><button class="btn primary" id="btnAddEvent">＋ 新建定时事件</button>
+            <button class="btn" id="btnAddQuickEvent">＋ 常用动作模板</button></div>
+          <div class="tb-spacer"></div>
+          <div class="tb-group"><label class="switch-lbl"><input type="checkbox" id="eventsMaster" checked> 总开关</label></div>
+        </div>
+        <div class="card table-card">
+          <table class="tbl">
+            <thead><tr><th class="w60">启用</th><th class="w140">触发时间</th><th class="w130">动作</th><th>目标 / 参数</th><th class="w100">重复</th><th class="w140">上次触发</th><th class="w110">操作</th></tr></thead>
+            <tbody id="eventBody"></tbody>
+          </table>
+          <div class="empty" id="eventEmpty" hidden>暂无定时事件</div>
+        </div>
+        <div class="note-box">支持绝对时间（如 <code>19:30:00</code>）与相对时间（<code>+00:05:30</code>，相对节目开始）；到秒级检查，触发后可设为仅一次或每天重复。</div>
+      </section>
+
+      <!-- ---------- 快捷键 ---------- -->
+      <section class="view" id="view-hotkeys">
+        <div class="view-head"><div><h1>快捷键</h1><p>软件运行时全局生效，按下组合键立即执行对应动作（无需窗口聚焦）</p></div></div>
+        <div class="toolbar">
+          <div class="tb-group"><button class="btn primary" id="btnAddHotkey">＋ 新增映射</button>
+            <button class="btn" id="btnHotkeyPreset">载入常用预设</button>
+            <button class="btn ghost" id="btnReRegister">↻ 重新注册</button></div>
+          <div class="tb-spacer"></div>
+          <div class="tb-group"><span class="hint" id="hotkeyStatus"></span></div>
+        </div>
+        <div class="card table-card">
+          <table class="tbl">
+            <thead><tr><th class="w60">启用</th><th class="w180">快捷键</th><th class="w140">动作</th><th>目标 / 说明</th><th class="w120">注册状态</th><th class="w110">操作</th></tr></thead>
+            <tbody id="hotkeyBody"></tbody>
+          </table>
+          <div class="empty" id="hotkeyEmpty" hidden>暂无快捷键映射</div>
+        </div>
+        <div class="note-box">组合键格式如 <code>Ctrl+Alt+1</code>、<code>Ctrl+Shift+Space</code>。灰色「冲突」表示该组合已被系统或其他程序占用，请更换。</div>
+      </section>
+
+      <!-- ---------- 设置 ---------- -->
+      <section class="view" id="view-settings">
+        <div class="view-head"><div><h1>设置</h1><p>间奏、播放行为、网易云接入与工程数据</p></div></div>
+        <div class="settings-grid">
+          <div class="card set-card">
+            <div class="card-head"><h3>🎙 间奏设置（主持人讲话 BGM）</h3></div>
+            <div class="form-row wrap-row"><label>默认间奏时长(秒)</label><input class="inp num" id="setInterludeSec" type="number" min="0" value="60"><span class="hint" style="flex:1;min-width:220px">控制台「🎙」/快捷动作切入间奏时使用，也是新建间奏 Cue 的初始延续时间；时间表中每条间奏 Cue 单独设置的「延续时间」优先，不受此处影响。填 0 则一直循环</span></div>
+            <div class="form-row wrap-row"><label>间奏结束后</label><select class="inp sel" id="setInterludeEndAction"><option value="loop">一直循环，等我手动切歌</option><option value="next">自动切下一条 Cue</option><option value="resume">恢复主音乐继续播放</option><option value="idle">仅停止间奏（保持待机）</option></select><span class="hint" style="flex:1;min-width:220px">仅对控制台切入的默认间奏生效；由间奏 Cue 触发且该 Cue 设有延续时间时，以其延续时间为准自动切下一条</span></div>
+            <div class="form-row"><label>每两首之间自动插入</label><label class="switch-lbl"><input type="checkbox" id="setAutoInterlude" checked> 开启</label></div>
+            <div class="form-row"><label>间奏音量</label><input type="range" id="setInterludeVol" min="0" max="100" value="45"><b class="range-val" id="setInterludeVolVal">45</b></div>
+            <div class="form-row"><label>间奏时主音乐</label><select class="inp sel" id="setInterludeMainBehavior"><option value="pause">暂停主音乐</option><option value="fade">淡出主音乐</option><option value="duck">压低主音乐音量</option></select></div>
+          </div>
+
+          <div class="card set-card intlib-card">
+            <div class="card-head"><h3>🎵 间奏库（多首 · 裁切 · 默认）</h3></div>
+            <div class="intlib-toolbar">
+              <button class="btn primary" id="btnIntAddLib">＋ 从曲库添加（可多选）</button>
+              <button class="btn" id="btnIntAddFile">📁 浏览音频文件</button>
+              <button class="btn danger-text" id="btnIntClearAll" title="一键清空间奏库、删除时间表中的间奏 Cue、关闭自动插入">🗑 清空所有间奏</button>
+              <span class="hint">标为「默认」的一首用于「切入默认间奏」与自动插入的间奏 Cue；「＋ Cue」可为指定间奏生成时间表条目</span>
+            </div>
+            <div id="intLibList" class="intlib-list"></div>
+          </div>
+
+          <div class="card set-card">
+            <div class="card-head"><h3>▶ 播放行为</h3></div>
+            <div class="form-row"><label>主音量</label><input type="range" id="setMainVol" min="0" max="100" value="80"><b class="range-val" id="setMainVolVal">80</b></div>
+            <div class="form-row"><label>淡入淡出(秒)</label><input class="inp num" id="setFade" type="number" min="0" max="20" step="0.5" value="2"></div>
+            <div class="form-row"><label>播放结束自动续播</label><label class="switch-lbl"><input type="checkbox" id="setAutoNext"> 开启</label></div>
+            <div class="form-row"><label>时间表自动模式</label><label class="switch-lbl"><input type="checkbox" id="setTimelineMode"> 按开始时间自动触发 Cue</label></div>
+            <div class="form-row wrap-row"><label>无法播歌曲时</label><select class="inp sel" id="setUnplayableAction"><option value="notify">弹出提示，停在当前状态</option><option value="autoNext">弹出提示并自动切下一首 Cue</option><option value="interlude">弹出提示并切入间奏 BGM</option><option value="silent">静默跳过（只写运行日志）</option></select><span class="hint">适用于会员受限、文件损坏或格式不支持</span></div>
+            <div class="form-row"><label>关闭窗口时</label><select class="inp sel" id="setCloseTray"><option value="tray">最小化到托盘</option><option value="quit">直接退出</option></select></div>
+            <div class="form-row"><label>界面主题</label><select class="inp sel" id="setTheme"><option value="dark">深色（现场）</option><option value="light">浅色</option></select></div>
+            <div class="form-row"><label>显示封面</label><label class="switch-lbl"><input type="checkbox" id="setShowCover" checked> 主界面、曲库与搜索结果显示封面图</label></div>
+          </div>
+
+          <div class="card set-card">
+            <div class="card-head"><h3><span class="dot red"></span>网易云接入</h3></div>
+            <div class="form-row"><label>Cookie</label><input class="inp grow" id="setCookie" placeholder="可选：填入 MUSIC_U=… 以解锁受限曲目"></div>
+            <div class="form-row"><label>音质</label><select class="inp sel" id="setQuality"><option value="standard">标准 standard</option><option value="higher">较高 higher</option><option value="exhigh">极高 exhigh</option><option value="lossless">无损 lossless</option></select></div>
+            <div class="form-row wrap-row"><label>导入音质</label><select class="inp sel" id="setImportQuality"><option value="default">跟随上方音质</option><option value="standard">标准 standard</option><option value="higher">较高 higher</option><option value="exhigh">极高 exhigh</option><option value="lossless">无损 lossless</option></select><span class="hint">加入曲库时记录的音质，曲库页可临时改</span></div>
+            <div class="form-row"><label>下载时带封面</label><label class="switch-lbl"><input type="checkbox" id="setDownloadCover" checked> 缓存音频时同时下载封面图</label></div>
+            <div class="note-box slim">网易云不提供公开的音乐播放 API。本软件可解析歌曲/歌单元数据，并尝试获取直链缓存到本地播放；VIP / 版权受限曲目需登录 Cookie 或手动绑定本地音频文件。缓存文件位于应用数据目录。</div>
+            <div class="form-row"><label>缓存目录</label><button class="btn ghost" id="btnOpenCache">打开缓存目录</button><button class="btn ghost" id="btnOpenCovers">封面目录</button><button class="btn ghost" id="btnOpenLyrics">歌词目录</button></div>
+          </div>
+
+          <div class="card set-card">
+            <div class="card-head"><h3>🎬 MV 播放</h3></div>
+            <div class="form-row"><label>节目展示 MV</label><label class="switch-lbl"><input type="checkbox" id="setShowMvSettings" checked> 播放带 MV 的曲目时展示画面</label></div>
+            <div class="form-row"><label>全局默认音源</label><select class="inp sel" id="setMvAudioSourceSettings"><option value="music">🔊 歌曲声音（MV 画面静音）</option><option value="video">🎬 视频声音（原音乐静音）</option></select></div>
+            <div class="form-row"><label>切歌自动关窗</label><label class="switch-lbl"><input type="checkbox" id="setMvCloseOnCueSettings"> 切歌时自动关闭 MV 投屏窗口</label></div>
+            <div class="form-row"><label>MV 管理</label><button class="btn" id="btnGoMv">前往「MV 播放」页</button><button class="btn ghost" id="btnOpenMvCache2">MV 缓存目录</button></div>
+            <div class="note-box slim">可为每首歌曲绑定网易云 MV 或本地视频，提前缓存、独立投屏窗口，以及按 Cue 覆盖是否展示。</div>
+          </div>
+
+          <div class="card set-card">
+            <div class="card-head"><h3>📦 工程与数据</h3></div>
+            <div class="form-row"><label>工程名称</label><input class="inp grow" id="setProjectName" placeholder="未命名节目"></div>
+            <div class="form-row"><label>数据文件</label><button class="btn ghost" id="btnOpenDataDir">打开 data 目录</button></div>
+            <div class="form-row"><label>便携音乐目录</label><button class="btn ghost" id="btnOpenMusic">打开 data/music</button><span class="hint">音乐放这里会存为相对路径，可随文件夹整包搬迁</span></div>
+            <div class="form-row"><label>备份</label><button class="btn" id="btnExportAll">导出工程</button><button class="btn" id="btnImportAll">导入工程</button></div>
+            <div class="form-row"><label>危险操作</label><button class="btn ghost danger-text" id="btnReset">重置全部数据</button></div>
+            <div class="form-row"><span class="hint" id="appInfo"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 日志 ---------- -->
+      <section class="view" id="view-log">
+        <div class="view-head"><div><h1>运行日志</h1><p>记录切播、定时触发、快捷键与外部程序调用</p></div></div>
+        <div class="toolbar"><div class="tb-group"><button class="btn ghost" id="btnClearLog">清空日志</button></div></div>
+        <div class="card log-card"><div id="logList"></div></div>
+      </section>
+
+      <!-- ---------- 关于软件 ---------- -->
+      <section class="view" id="view-about">
+        <div class="view-head"><div><h1>关于软件</h1><p>版本信息、功能清单与数据说明 · 内容集中在 app.js 的 ABOUT_INFO，便于后续修改</p></div></div>
+        <div id="aboutBody" class="about-grid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============ 状态栏 ============ -->
+  <footer class="statusbar">
+    <span id="statusMsg">就绪</span><span class="sb-spacer"></span>
+    <span id="statusAudio">无音频输出</span><span class="sb-div"></span>
+    <span id="statusClock">--:--:--</span>
+  </footer>
+</div>
+
+<div id="toastWrap"></div>
+<div id="modalRoot"></div>
+<audio id="mainAudio" preload="auto"></audio>
+<audio id="intAudio" preload="auto" loop></audio>
+
+<script src="app.js"></script>
+</body>
+</html>

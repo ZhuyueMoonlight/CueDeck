@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>CueDeck · 屏幕歌词</title>
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+  <div class="bg" id="bg"></div>
+  <div class="bg-mask"></div>
+
+  <div class="stage" id="stage">
+    <aside class="side" id="side">
+      <div class="cover-box"><img id="cover" alt=""><div class="cover-ph">♫</div></div>
+      <div class="meta">
+        <div class="m-title" id="mTitle">未播放任何曲目</div>
+        <div class="m-artist" id="mArtist">—</div>
+      </div>
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="times"><span id="timeCur">00:00</span><span id="timeDur">00:00</span></div>
+      <div class="brand"><span class="dot"></span>CueDeck · 屏幕歌词</div>
+    </aside>
+
+    <main class="lyric-area">
+      <div class="lyric-viewport" id="viewport">
+        <div class="lyric-list" id="lyricList"></div>
+      </div>
+      <div class="lyric-empty" id="lyricEmpty">暂无歌词 — 播放网易云曲目会自动获取，或为本地曲目放置同名 .lrc 文件</div>
+    </main>
+  </div>
+
+  <div class="ctrl" id="ctrl">
+    <button id="btnFull" title="全屏切换">⛶ 全屏</button>
+    <button id="btnTop" title="窗口置顶">📌 置顶</button>
+    <button id="btnClose" title="关闭窗口">✕ 关闭</button>
+  </div>
+
+  <script src="stage.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
+
+contextBridge.exposeInMainWorld('api', {
+  // 数据
+  load: () => invoke('data:load'),
+  save: (data) => invoke('data:save', data),
+  dataPath: () => invoke('data:path'),
+  exportData: (json) => invoke('data:export', json),
+  importData: () => invoke('data:import'),
+  paths: () => invoke('app:paths'),
+  info: () => invoke('app:info'),
+  // 文件
+  pickAudio: (multi = true) => invoke('dialog:audio', multi),
+  pickAny: (multi = false) => invoke('dialog:any', multi),
+  pickFolder: () => invoke('dialog:folder'),
+  scanAudio: (dir) => invoke('fs:scanAudio', dir),
+  exists: (p) => invoke('fs:exists', p),
+  fileInfo: (p) => invoke('fs:info', p),
+  audioInfo: (p) => invoke('audio:info', p),
+  // 网易云
+  neSearch: (o) => invoke('ne:search', o),
+  nePlaylist: (o) => invoke('ne:playlist', o),
+  neSongs: (o) => invoke('ne:songs', o),
+  neDownload: (o) => invoke('ne:download', o),
+  neBatchDownload: (o) => invoke('ne:batchDownload', o),
+  neCover: (o) => invoke('ne:cover', o),
+  neLyric: (o) => invoke('ne:lyric', o),
+  onNeProgress: (cb) => ipcRenderer.on('ne:progress', (_, d) => cb(d)),
+  // 封面 / 歌词
+  readLyric: (p) => invoke('lyric:read', p),
+  findLyric: (p) => invoke('lyric:find', p),
+  saveCustomLyric: (o) => invoke('lyric:saveCustom', o),
+  pickLyric: () => invoke('dialog:lyric'),
+  pickImage: () => invoke('dialog:image'),
+  pickVideo: (multi = false) => invoke('dialog:video', multi),
+  // MV
+  mvSearch: (o) => invoke('ne:mvSearch', o),
+  mvDetail: (o) => invoke('ne:mvDetail', o),
+  mvResolve: (o) => invoke('mv:resolve', o),
+  mvDownload: (o) => invoke('mv:download', o),
+  mvBatchDownload: (o) => invoke('mv:batchDownload', o),
+  mvExternalDetail: (o) => invoke('mv:externalDetail', o),
+  mvExternalResolve: (o) => invoke('mv:externalResolve', o),
+  mvExternalDownload: (o) => invoke('mv:externalDownload', o),
+  mvInfo: (p) => invoke('mv:info', p),
+  onMvProgress: (cb) => ipcRenderer.on('mv:progress', (_, d) => cb(d)),
+  // 快捷键
+  registerHotkeys: (list) => invoke('hotkey:register', list),
+  clearHotkeys: () => invoke('hotkey:clear'),
+  onHotkey: (cb) => ipcRenderer.on('hotkey:fired', (_, d) => cb(d)),
+  // 系统
+  run: (o) => invoke('sys:run', o),
+  setCloseToTray: (v) => invoke('win:setCloseToTray', v),
+  hideWindow: () => invoke('win:hide'),
+  alwaysOnTop: (v) => invoke('win:alwaysOnTop', v),
+  minimize: () => invoke('win:minimize'),
+  // 屏幕歌词窗口
+  stageOpen: (o) => invoke('stage:open', o),
+  stageClose: () => invoke('stage:close'),
+  stageIsOpen: () => invoke('stage:isOpen'),
+  stageUpdate: (d) => invoke('stage:update', d),
+  stageTick: (d) => invoke('stage:tick', d),
+  stageFullscreen: (v) => invoke('stage:fullscreen', v),
+  stageAlwaysOnTop: (v) => invoke('stage:alwaysOnTop', v),
+  onStageData: (cb) => ipcRenderer.on('stage:data', (_, d) => cb(d)),
+  onStageTick: (cb) => ipcRenderer.on('stage:tick', (_, d) => cb(d)),
+  onStageReady: (cb) => ipcRenderer.on('stage:ready', () => cb()),
+  onStageClosed: (cb) => ipcRenderer.on('stage:closed', () => cb()),
+  onStageOpened: (cb) => ipcRenderer.on('stage:opened', () => cb()),
+  // MV 投屏窗口
+  mvStageOpen: (o) => invoke('mvStage:open', o),
+  mvStageClose: () => invoke('mvStage:close'),
+  mvStageIsOpen: () => invoke('mvStage:isOpen'),
+  mvStageUpdate: (d) => invoke('mvStage:update', d),
+  mvStageTick: (d) => invoke('mvStage:tick', d),
+  mvStageFullscreen: (v) => invoke('mvStage:fullscreen', v),
+  mvStageAlwaysOnTop: (v) => invoke('mvStage:alwaysOnTop', v),
+  mvStageToggleAudioSource: () => ipcRenderer.send('mvStage:toggleAudioSource'),
+  onMvToggleAudioSource: (cb) => ipcRenderer.on('mv:toggleAudioSource', () => cb()),
+  onMvStageData: (cb) => ipcRenderer.on('mvStage:data', (_, d) => cb(d)),
+  onMvStageTick: (cb) => ipcRenderer.on('mvStage:tick', (_, d) => cb(d)),
+  onMvStageReady: (cb) => ipcRenderer.on('mvStage:ready', () => cb()),
+  onMvStageClosed: (cb) => ipcRenderer.on('mvStage:closed', () => cb()),
+  onMvStageOpened: (cb) => ipcRenderer.on('mvStage:opened', () => cb())
+});

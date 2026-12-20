@@ -1,0 +1,7 @@
+# 统一文本换行，避免 Windows 与 GitHub 之间出现整文件差异
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary

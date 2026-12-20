@@ -1,0 +1,21 @@
+# 依赖与运行时（便携包中随附，源码仓库不纳入）
+node_modules/
+dist/
+build/
+out/
+
+# 运行时生成的个人数据 / 缓存（不上传，随便携包迁移）
+data/*
+!data/README.md
+
+# 日志与临时文件
+*.log
+*.tmp
+npm-debug.log*
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/

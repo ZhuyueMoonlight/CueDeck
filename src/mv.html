@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>CueDeck · MV 投屏</title>
+<link rel="stylesheet" href="mv.css">
+</head>
+<body>
+  <video id="video" muted playsinline></video>
+  <div class="ph" id="ph">
+    <span>🎬</span>
+    <b>当前曲目没有 MV</b>
+    <small>在主窗口「MV 播放」页为歌曲绑定网易云 MV 或本地视频，播放时会自动同步到这个窗口</small>
+  </div>
+  <div class="topbar" id="topbar">
+    <div class="info"><b id="mTitle">未播放任何曲目</b><span id="mArtist">—</span><em id="mMvName"></em></div>
+    <div class="ctrl" id="ctrl">
+      <button id="btnAudioSource" title="切换由 MV 视频还是原音乐出声">🔊 原音乐</button>
+      <button id="btnFull" title="全屏切换">⛶ 全屏</button>
+      <button id="btnTop" title="窗口置顶">📌 置顶</button>
+      <button id="btnClose" title="关闭窗口">✕ 关闭</button>
+    </div>
+  </div>
+  <script src="mv.js"></script>
+</body>
+</html>
