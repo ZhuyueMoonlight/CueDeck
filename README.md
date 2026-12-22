@@ -101,7 +101,8 @@
 
 ### 方式一：直接使用便携包（推荐）
 
-1. 复制整个 `CueDeck` 文件夹（**必须包含 `node_modules`**）到目标电脑任意位置
+下载链接：https://files.raintree.dpdns.org/f/CueDeck2.rar?dl=1
+1. 下载并解压整个 `CueDeck` 文件夹（**必须包含 `node_modules`**）到目标电脑任意位置
 2. 双击 `start.bat` 启动
 
 > 要求 Windows x64，无需安装 Node.js 或 Electron。
