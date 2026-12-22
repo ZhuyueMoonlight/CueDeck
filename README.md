@@ -102,6 +102,7 @@
 ### 方式一：直接使用便携包（推荐）
 
 从仓库：[![GitHub Release](https://img.shields.io/github/v/release/ZhuyueMoonlight/CueDeck?sort=semver)](https://github.com/ZhuyueMoonlight/CueDeck/releases)
+
 从外链：https://files.raintree.dpdns.org/f/CueDeck2.rar?dl=1
 1. 下载并解压整个 `CueDeck` 文件夹（**必须包含 `node_modules`**）到目标电脑任意位置
 2. 双击 `start.bat` 启动
