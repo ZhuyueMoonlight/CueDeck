@@ -2,7 +2,7 @@
 
 ## v1.3.0 · 播放逻辑整合与修复版
 
-> 便携包：`CueDeck1.3.zip` · Release：<https://github.com/ZhuyueMoonlight/CueDeck/releases/tag/v1.3.0>
+> 便携包：`CueDeck1.3.Clean.zip`（纯净包，不含个人曲库与缓存） · Release：<https://github.com/ZhuyueMoonlight/CueDeck/releases/tag/v1.3.0>
 
 ### 修复
 - **暂停后提前切歌**：统一「节目推进时钟」，曲目 Cue 只由音频 `ended` 推进（配合「自动续播」），其「延续时间」仅用于排程与显示，不再额外启动倒计时；间奏 / 事件 Cue 由唯一计时器按延续时间推进，彻底消除双重推进

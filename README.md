@@ -101,11 +101,13 @@
 
 ### 方式一：直接使用便携包（推荐）
 
-**最新版 v1.3.0**：[CueDeck1.3.zip](https://github.com/ZhuyueMoonlight/CueDeck/releases/download/v1.3.0/CueDeck1.3.zip) · [更新修复说明](https://github.com/ZhuyueMoonlight/CueDeck/releases/tag/v1.3.0) · [![GitHub Release](https://img.shields.io/github/v/release/ZhuyueMoonlight/CueDeck?sort=semver)](https://github.com/ZhuyueMoonlight/CueDeck/releases)
+**最新版 v1.3.0（纯净便携包，不含个人曲库与缓存）**：[CueDeck1.3.Clean.zip](https://github.com/ZhuyueMoonlight/CueDeck/releases/download/v1.3.0/CueDeck1.3.Clean.zip) · [更新修复说明](https://github.com/ZhuyueMoonlight/CueDeck/releases/tag/v1.3.0) · [![GitHub Release](https://img.shields.io/github/v/release/ZhuyueMoonlight/CueDeck?sort=semver)](https://github.com/ZhuyueMoonlight/CueDeck/releases)
 
 从外链：https://files.raintree.dpdns.org/f/CueDeck2.rar?dl=1
 1. 下载并解压整个 `CueDeck` 文件夹（**必须包含 `node_modules`**）到目标电脑任意位置
 2. 双击 `start.bat` 启动
+
+> **纯净包说明**：不含 `data/cuedeck-data.json` 与个人音频 / MV 缓存，首次启动会自动创建 `data/`；迁移已有曲库与缓存时，把旧目录的 `data/` 拷贝进来即可。
 
 > **v1.3.0 更新要点**：统一节目推进时钟，修复「暂停一会儿再播放，歌曲没播完就切下一首」；暂停期间冻结计时，恢复按剩余时间继续；修复编辑 Cue「延续时间(秒)」输入框过窄，以及 duck、间奏打断、淡出停止等隐藏问题。详见 [CHANGELOG.md](CHANGELOG.md)。
 
