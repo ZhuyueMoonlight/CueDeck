@@ -6,7 +6,7 @@
 
 **把一场节目的「声音」和「画面」，交给一条时间轴。**
 
-[![version](https://img.shields.io/badge/version-1.0.0-ffb03a?style=flat-square)](https://github.com/ZhuyueMoonlight/CueDeck)
+[![version](https://img.shields.io/badge/version-1.3.0-ffb03a?style=flat-square)](https://github.com/ZhuyueMoonlight/CueDeck/releases/tag/v1.3.0)
 [![electron](https://img.shields.io/badge/Electron-33.4.11-4fd6c4?style=flat-square)](https://www.electronjs.org/)
 [![platform](https://img.shields.io/badge/platform-Windows%20x64-5aa9ff?style=flat-square)](https://github.com/ZhuyueMoonlight/CueDeck)
 [![license](https://img.shields.io/badge/license-MIT-57d38c?style=flat-square)](LICENSE)
@@ -101,11 +101,13 @@
 
 ### 方式一：直接使用便携包（推荐）
 
-从仓库：[![GitHub Release](https://img.shields.io/github/v/release/ZhuyueMoonlight/CueDeck?sort=semver)](https://github.com/ZhuyueMoonlight/CueDeck/releases)
+**最新版 v1.3.0**：[CueDeck1.3.zip](https://github.com/ZhuyueMoonlight/CueDeck/releases/download/v1.3.0/CueDeck1.3.zip) · [更新修复说明](https://github.com/ZhuyueMoonlight/CueDeck/releases/tag/v1.3.0) · [![GitHub Release](https://img.shields.io/github/v/release/ZhuyueMoonlight/CueDeck?sort=semver)](https://github.com/ZhuyueMoonlight/CueDeck/releases)
 
 从外链：https://files.raintree.dpdns.org/f/CueDeck2.rar?dl=1
 1. 下载并解压整个 `CueDeck` 文件夹（**必须包含 `node_modules`**）到目标电脑任意位置
 2. 双击 `start.bat` 启动
+
+> **v1.3.0 更新要点**：统一节目推进时钟，修复「暂停一会儿再播放，歌曲没播完就切下一首」；暂停期间冻结计时，恢复按剩余时间继续；修复编辑 Cue「延续时间(秒)」输入框过窄，以及 duck、间奏打断、淡出停止等隐藏问题。详见 [CHANGELOG.md](CHANGELOG.md)。
 
 > 要求 Windows x64，无需安装 Node.js 或 Electron。
 

@@ -1,6 +1,6 @@
 {
   "name": "cuedeck",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "节目切歌台 - 演出/晚会/广播节目音乐切播与时间轴调度控制台",
   "main": "main.js",
   "scripts": {
