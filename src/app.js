@@ -112,6 +112,7 @@ let state = blankState();
 let saveTimer = null, lastCheckSec = -1, intStopTimer = null, fadeTimer = null;
 let cueAdvanceTimer = null, cueAdvanceFor = null;              // Cue「延续时间」到点自动切下一条
 let cueAdvanceAt = 0, cueAdvanceRemaining = 0;                // 暂停期间冻结 Cue 延续计时
+let cueAdvanceFrozen = false;                                 // 播放时钟是否冻结（暂停/淡出/间奏暂停期间不推进节目）
 let intStopAt = 0, intStopRemaining = 0;                      // 暂停期间冻结间奏结束计时
 let intPausedByUser = false;                                 // 间奏是否被「暂停键」暂停
 let intActive = false, intMainWasPlaying = false;   // 间奏是否进行中 / 切入前主音乐是否在播
@@ -497,9 +498,12 @@ async function playTrackById(id, fromCue = false) {
 
 function pauseMusic() {
   if (intActive) { if (!intAudio.paused) toggleInterludePause(); return; }
+  // 无论主音频是否正在播，暂停动作都冻结节目推进时钟（事件 Cue 计时期间可能没有音频）
+  pauseCueAdvance();
   if (!mainAudio.paused) {
     if (livePhase.kind !== 'interlude') setLivePhase('track');
-    mainAudio.pause(); setRunState('standby'); $('#statusMsg').textContent = '已暂停';
+    mainAudio.pause();
+    setRunState('standby'); $('#statusMsg').textContent = '已暂停';
     addLog('info', '暂停音乐'); syncMvPlayback(); pushMvStage();
   }
 }
@@ -507,20 +511,25 @@ function pauseMusic() {
 function resumePlayback() {
   if (intActive) { if (intAudio.paused) toggleInterludePause(); return; }
   if (!mainAudio.src) { nextCue(); return; }
-  mainAudio.play().catch(() => {});
-  if (!currentTrackId && stoppedTrackId) {
-    const t = state.library.find(x => x.id === stoppedTrackId);
-    currentTrackId = stoppedTrackId;
-    stoppedTrackId = null;
-    if (t) { $('#statusAudio').textContent = t.name; updateNowCover(t); loadLyricFor(t); }
-  }
   clearFade();
-  fadeTo(mainAudioTargetVolume(), Math.min(0.6, state.settings.fade || 0.5));
-  setRunState('playing'); $('#statusMsg').textContent = '正在播放';
-  if (livePhase.kind !== 'interlude') setLivePhase('track');
-  addLog('info', '继续播放');
-  applyMv(true);          // 关键：停止时清空过 MV 源，这里重新载入画面
-  renderLiveBits(); syncMvPlayback(); pushMvStage();
+  // 只有音频真正开始播放才解冻节目时钟，避免 play() 被拦截时计时器空转
+  mainAudio.play().then(() => {
+    if (!currentTrackId && stoppedTrackId) {
+      const t = state.library.find(x => x.id === stoppedTrackId);
+      currentTrackId = stoppedTrackId;
+      stoppedTrackId = null;
+      if (t) { $('#statusAudio').textContent = t.name; updateNowCover(t); loadLyricFor(t); }
+    }
+    fadeTo(mainAudioTargetVolume(), Math.min(0.6, state.settings.fade || 0.5));
+    resumeCueAdvance();
+    setRunState('playing'); $('#statusMsg').textContent = '正在播放';
+    if (livePhase.kind !== 'interlude') setLivePhase('track');
+    addLog('info', '继续播放');
+    applyMv(true);          // 关键：停止时清空过 MV 源，这里重新载入画面
+    renderLiveBits(); syncMvPlayback(); pushMvStage();
+  }).catch(() => {
+    setRunState('standby'); $('#statusMsg').textContent = '播放被阻止，未恢复';
+  });
 }
 function toggleMusic() {
   // 间奏期间「播放/暂停」只作用于间奏本身，绝不恢复主音乐，否则会出现间奏与原音乐同时出声
@@ -531,6 +540,9 @@ function toggleMusic() {
 function toggleInterludePause() {
   if (intAudio.paused) {
     intAudio.play().catch(() => {});
+    // duck 模式：暂停时一并停过主音乐，恢复间奏时按原音量继续低音量播放
+    if (state.settings.interludeMainBehavior === 'duck' && intMainWasPlaying && mainAudio.paused)
+      mainAudio.play().then(() => fadeTo(0.12, 0.3)).catch(() => {});
     intPausedByUser = false;
     thawInterludeTimers();
     setRunState('interlude'); $('#statusMsg').textContent = '间奏播放中';
@@ -548,6 +560,8 @@ function toggleInterludePause() {
   syncMvPlayback(); pushMvStage(); renderLiveBits();
 }
 function stopMusic(fade = false) {
+  // 停止意图一旦产生就冻结节目推进，避免淡出期间「延续时间」到点又自动切歌
+  pauseCueAdvance();
   const done = () => {
     if (currentTrackId) stoppedTrackId = currentTrackId;
     mainAudio.pause(); mainAudio.currentTime = 0; currentTrackId = null;
@@ -759,9 +773,19 @@ function thawInterludeTimers() {
 function startInterlude(spec, opts = {}) {
   const item = (typeof spec === 'string' ? interludeById(spec) : spec) || defaultInterlude();
   if (!item) { toast('间奏库为空，请先到「设置 → 间奏库」添加', 'err'); return; }
+  // 由时间表间奏 Cue 触发时，即使间奏文件缺失/起播失败，也要让节目按延续时间继续往下走
+  const cue = opts.cue || (opts.fromCue && state.currentCueId ? state.cues.find(x => x.id === state.currentCueId) : null);
+  const cueTimed = !!(cue && cue.type === 'interlude' && +cue.duration > 0);
+  // 控制台按钮 / 定时事件 / 试播手动切入间奏时冻结节目推进，结束间奏后按剩余时间恢复，
+  // 避免间奏期间 Cue 延续计时器到点把间奏打断
+  if (!opts.fromCue) pauseCueAdvance();
   const p = item.path;
   A.exists(p).then(async ok => {
-    if (!ok) { toast('间奏文件不存在：' + String(p).split(/[\\/]/).pop(), 'err'); return; }
+    if (!ok) {
+      toast('间奏文件不存在：' + String(p).split(/[\\/]/).pop(), 'err');
+      if (cueTimed) armCueAdvance(cue);
+      return;
+    }
     // 记录切入前主音乐状态，供结束后恢复
     intMainWasPlaying = !!mainAudio.src && !mainAudio.paused;
     if (!intAudio.paused) intAudio.pause();
@@ -770,7 +794,11 @@ function startInterlude(spec, opts = {}) {
     intAudio.currentTime = 0;
     intAudio.loop = true;                       // 关键：间奏期间始终循环
     intAudio.volume = state.settings.interludeVol / 100;
-    try { await intAudio.play(); } catch (e) { intCurrent = null; toast('间奏播放失败：' + e.message, 'err'); return; }
+    try { await intAudio.play(); } catch (e) {
+      intCurrent = null; toast('间奏播放失败：' + e.message, 'err');
+      if (cueTimed) armCueAdvance(cue);
+      return;
+    }
     const { a } = intTrim(item);
     if (a > 0) { try { intAudio.currentTime = a; } catch (e) {} }
     intActive = true;
@@ -780,13 +808,12 @@ function startInterlude(spec, opts = {}) {
     else if (mode === 'duck') fadeTo(0.12, 0.6);
     clearTimeout(intStopTimer); intStopTimer = null;
     intStopAt = 0; intStopRemaining = 0; intPausedByUser = false;
-    // 时间表的间奏 Cue 自带「延续时间」时，由该 Cue 的定时器统一计时；
+    // 时间表的间奏 Cue 自带「延续时间」时，由该 Cue 的推进时钟统一计时（此刻才启动，避免下载/校验耗时被算进时长）；
     // 设置页的「默认间奏时长」只用于控制台切入 / 快捷动作 / 新建 Cue 的初始值，避免双重计时冲突。
-    const c = opts.fromCue && state.currentCueId ? state.cues.find(x => x.id === state.currentCueId) : null;
-    const cueOwnsTimer = !!(c && c.type === 'interlude' && +c.duration > 0 && cueAdvanceFor === c.id && cueAdvanceTimer);
     let secs = 0, act = state.settings.interludeEndAction || 'next', source = '到手动切歌';
-    if (cueOwnsTimer) {
-      source = `按本条 Cue 延续 ${+c.duration}s 自动切下一条`;
+    if (cueTimed) {
+      armCueAdvance(cue);
+      source = `按本条 Cue 延续 ${+cue.duration}s 自动切下一条`;
     } else {
       secs = Math.max(0, Number(state.settings.interludeSec) || 0);
       if (secs > 0 && act !== 'loop') {
@@ -836,6 +863,8 @@ function stopInterlude(restore = true) {
   intStopAt = 0; intStopRemaining = 0; intPausedByUser = false;
   intActive = false; intCurrent = null;
   intAudio.pause(); intAudio.currentTime = 0; intAudio.loop = false;
+  // 手动结束间奏时，若节目推进时钟曾被间奏暂停冻结，按剩余时间恢复
+  if (restore) resumeCueAdvance();
   if (restore) resumeMainAfterInterlude();
   else setRunState(mainAudio.paused ? 'standby' : 'playing');
   setLivePhase(mainAudio.src && !mainAudio.paused ? 'track' : 'idle');
@@ -868,6 +897,9 @@ mainAudio.addEventListener('timeupdate', () => {
 mainAudio.addEventListener('ended', () => {
   addLog('info', '曲目播放结束');
   syncMvPlayback(); pushMvStage();
+  // duck 模式下主音乐在间奏期间仍在后台播，它自然结束不应打断间奏、更不应切歌
+  if (intActive) { setRunState('interlude'); renderLiveBits(); return; }
+  // 曲目 Cue 的唯一推进来源：音频真正播完（autoNext 关闭时保持待机）
   if (state.settings.autoNext) nextCue();
   else { setRunState('standby'); renderLiveBits(); }
 });
@@ -946,9 +978,23 @@ function executeAction(act, note = '') {
   if (note) addLog('info', note);
 }
 
+/* ---------- 节目推进时钟 ----------
+   统一规则：
+   · 曲目 Cue 由音频 ended 事件推进（配合「自动续播」），其 duration 只用于时间表排程与显示；
+   · 间奏 / 事件 Cue 由唯一的 cueAdvanceTimer 按「延续时间」推进；
+   · cueAdvanceFrozen 表示播放被暂停（主音乐暂停、间奏暂停、淡出停止），此时计时器停走，
+     只保留剩余时间，恢复播放后按剩余时间继续 —— 暂停时长绝不算进节目进度。 */
 function clearCueAdvance() {
   if (cueAdvanceTimer) { clearTimeout(cueAdvanceTimer); cueAdvanceTimer = null; }
-  cueAdvanceFor = null; cueAdvanceAt = 0; cueAdvanceRemaining = 0;
+  cueAdvanceFor = null; cueAdvanceAt = 0; cueAdvanceRemaining = 0; cueAdvanceFrozen = false;
+}
+// 启动当前 Cue 的延续计时（仅非曲目 Cue）；冻结状态下只登记剩余时间
+function armCueAdvance(c) {
+  if (!c || c.type === 'track') return;
+  if (Math.max(0, +c.duration || 0) <= 0) return;
+  // 已处于冻结且登记过同一条 Cue 的剩余时间时，保留剩余，不重置成完整时长
+  if (cueAdvanceFrozen && cueAdvanceFor === c.id && cueAdvanceRemaining > 0) return;
+  scheduleCueAdvance(c);
 }
 function fireCueAdvance(c, secs) {
   cueAdvanceTimer = null; cueAdvanceAt = 0;
@@ -962,24 +1008,27 @@ function fireCueAdvance(c, secs) {
     clearCueAdvance();
   }
 }
-// 任何类型的 Cue 设置了「时长/延续时间」就按该秒数自动切到下一条，节目继续往下走
 // resumeMs > 0 时按暂停时刻的剩余时间恢复计时
 function scheduleCueAdvance(c, resumeMs = 0) {
+  const frozen = cueAdvanceFrozen;
   clearCueAdvance();
   const secs = Math.max(0, +c.duration || 0);
   if (!secs) return;
   cueAdvanceFor = c.id;
   const ms = resumeMs > 0 ? resumeMs : secs * 1000;
+  if (frozen) { cueAdvanceFrozen = true; cueAdvanceRemaining = ms; return; }
   cueAdvanceAt = Date.now() + ms;
   cueAdvanceTimer = setTimeout(() => fireCueAdvance(c, secs), ms);
 }
 function pauseCueAdvance() {
+  cueAdvanceFrozen = true;
   if (!cueAdvanceTimer) return;
   clearTimeout(cueAdvanceTimer); cueAdvanceTimer = null;
   cueAdvanceRemaining = Math.max(0, cueAdvanceAt - Date.now());
   cueAdvanceAt = 0;
 }
 function resumeCueAdvance() {
+  cueAdvanceFrozen = false;
   if (!cueAdvanceRemaining || !cueAdvanceFor) { cueAdvanceRemaining = 0; return; }
   const c = state.cues.find(x => x.id === cueAdvanceFor);
   const ms = cueAdvanceRemaining; cueAdvanceRemaining = 0;
@@ -991,16 +1040,17 @@ function playCue(id) {
   if (!c) { toast('Cue 不存在', 'err'); return; }
   autoCloseMvOnCue('切播 Cue');
   state.currentCueId = c.id;
-  scheduleCueAdvance(c);
+  clearCueAdvance();                 // 切条目时统一清掉上一条的推进计时，绝不双重计时
   mvCueOverride = c.mvMode === 'show' ? true : c.mvMode === 'hide' ? false : null;
   if (intActive && c.type !== 'interlude') stopInterlude(false);   // 切到非间奏 Cue 时先结束间奏
   if (c.type === 'track') {
-    playTrackById(c.trackId, true);
+    playTrackById(c.trackId, true);      // 曲目播完由 ended 事件推进，不按元数据时长提前切歌
   } else if (c.type === 'interlude') {
-    startInterlude(c.interludeId, { fromCue: true });
+    startInterlude(c.interludeId, { fromCue: true, cue: c });   // 间奏真正起播后才启动延续计时
   } else if (c.type === 'event') {
     executeAction({ action: c.action || 'notify', target: c.target || '', args: c.args || '' }, `执行 Cue：${c.name}`);
     setLivePhase('event', c.name, (ACTIONS[c.action]?.label || '动作') + (c.target ? ' · ' + String(c.target).split(/[\\/]/).pop() : '') + (c.duration ? ` · 延续 ${c.duration}s` : ''));
+    armCueAdvance(c);                  // 动作执行完毕后再按「延续时间」推进到下一条
   }
   addLog('play', `切播 Cue #${state.cues.indexOf(c)+1} · ${c.name}`);
   renderCues(); renderLiveBits(); save();
@@ -1023,7 +1073,8 @@ function reschedule() {
   let s = toSec(state.showStartTime);
   state.cues.forEach(c => { c.time = secToStr(s); s += (+c.duration || 0); });
   const cur = state.cues.find(c => c.id === state.currentCueId);
-  if (cur) scheduleCueAdvance(cur);
+  // 仅当当前 Cue 本来就在做「延续计时」时按新时长重排；曲目 Cue 由音频结束推进，不受排程影响
+  if (cur && cur.type !== 'track' && cueAdvanceFor === cur.id) scheduleCueAdvance(cur);
   save(); renderCues(); renderUpcoming();
   toast('已按曲目时长自动排程', 'ok');
 }
@@ -1105,7 +1156,9 @@ function checkTriggers(s) {
       }
     });
   }
-  if (state.settings.timelineMode) {
+  // 时间轴自动模式按墙钟到点触发；但播放时钟冻结时（用户暂停 / 淡出停止 / 手动间奏）不推进节目，
+  // 否则暂停期间到点仍会强制切歌。待机（未冻结）时依然可以「到点自动开始节目」。
+  if (state.settings.timelineMode && !cueAdvanceFrozen) {
     state.cues.forEach(c => {
       if (c.trigger !== 'auto') return;
       const target = toSec(c.time);
@@ -2344,9 +2397,12 @@ function addCueModal() {
 function editCue(id) {
   const c = state.cues.find(x => x.id === id); if (!c) return;
   const isEvent = c.type === 'event';
+  const oldDur = +c.duration || 0;
   const durHint = c.type === 'interlude'
     ? '本条间奏的时长：到点自动切下一条 Cue；以这里为准，不受设置页「默认间奏时长」影响。0 = 一直循环，需手动切换'
-    : '到点自动切到下一条 Cue（曲目、间奏、事件都生效）；0 = 不占用时长，需手动切换';
+    : c.type === 'track'
+      ? '曲目时长，仅用于时间表自动排程与显示；是否自动切下一首由设置里的「自动续播」决定，不会提前切歌'
+      : '事件执行后按此秒数自动切到下一条 Cue；0 = 只执行事件，不自动切换';
   modal('编辑 Cue',
     `<div class="form-field"><label>类型</label><span class="tag ${c.type}">${c.type === 'track' ? '曲目' : c.type === 'interlude' ? '间奏' : '事件'}</span></div>
      <div class="form-field"><label>名称</label><input class="inp" id="fName" value="${esc(c.name)}"></div>
@@ -2369,7 +2425,8 @@ function editCue(id) {
       if (isEvent) { c.action = $('#fAction').value; c.target = getTarget(); }
       if (c.id === state.currentCueId) {
         mvCueOverride = c.mvMode === 'show' ? true : c.mvMode === 'hide' ? false : null;
-        scheduleCueAdvance(c);       // 改了延续时间立即按新值重排
+        // 只有延续时间真的变了才重排计时，避免仅改名/改 MV 覆盖就把当前进度重置
+        if (c.type !== 'track' && (+c.duration || 0) !== oldDur) scheduleCueAdvance(c);
         applyMv(true);
       }
       closeModal(); save(); renderCues(); renderEvents(); renderStats(); toast('已保存', 'ok');
